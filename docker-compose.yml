@@ -1,0 +1,30 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      ICONS_DIR: /app/icons
+      LOG_FORMAT: json
+      RUST_LOG: info,iconator=debug
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.57.0-noble
+    profiles: ["e2e"]
+    working_dir: /e2e
+    volumes:
+      - ./e2e:/e2e
+    environment:
+      BASE_URL: http://api:3000
+      CI: "true"
+    depends_on:
+      api:
+        condition: service_healthy
+    command: bash -lc "npm ci && npx playwright test"

@@ -1,0 +1,10 @@
+---
+source: tests/api.rs
+expression: json_body(&body)
+---
+{
+  "detail": "path must not be empty",
+  "status": 400,
+  "title": "Invalid path",
+  "type": "https://iconator.local/problems/invalid-path"
+}

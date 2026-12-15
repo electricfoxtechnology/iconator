@@ -1,0 +1,10 @@
+---
+source: tests/api.rs
+expression: json_body(&body)
+---
+{
+  "detail": "At most 256 entries are allowed",
+  "status": 400,
+  "title": "Batch too large",
+  "type": "https://iconator.local/problems/batch-too-large"
+}

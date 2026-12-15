@@ -1,0 +1,10 @@
+---
+source: tests/api.rs
+expression: json_body(&body)
+---
+{
+  "icon_id": 862,
+  "kind": "folder",
+  "path": ".github",
+  "svg_url": "/v1/icons/862/svg"
+}

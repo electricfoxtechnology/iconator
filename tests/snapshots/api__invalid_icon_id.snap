@@ -1,0 +1,10 @@
+---
+source: tests/api.rs
+expression: json_body(&body)
+---
+{
+  "detail": "icon id must be an unsigned integer",
+  "status": 400,
+  "title": "Invalid icon id",
+  "type": "https://iconator.local/problems/invalid-icon-id"
+}

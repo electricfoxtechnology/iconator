@@ -1,0 +1,10 @@
+---
+source: tests/api.rs
+expression: value
+---
+{
+  "icon_id": 525,
+  "kind": "file",
+  "path": "src/main.rs",
+  "svg_url": "/v1/icons/525/svg"
+}

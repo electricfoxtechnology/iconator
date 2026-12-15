@@ -1,0 +1,10 @@
+---
+source: tests/api.rs
+expression: json_body(&body)
+---
+{
+  "detail": "No SVG on disk for icon 999999",
+  "status": 404,
+  "title": "Icon asset missing",
+  "type": "https://iconator.local/problems/icon-missing"
+}

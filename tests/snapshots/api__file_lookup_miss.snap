@@ -1,0 +1,10 @@
+---
+source: tests/api.rs
+expression: json_body(&body)
+---
+{
+  "detail": "No icon mapping for unknown.nope",
+  "status": 404,
+  "title": "Icon not found",
+  "type": "https://iconator.local/problems/not-found"
+}

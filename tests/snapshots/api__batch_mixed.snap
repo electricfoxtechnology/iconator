@@ -1,0 +1,26 @@
+---
+source: tests/api.rs
+expression: json_body(&body)
+---
+{
+  "results": [
+    {
+      "icon_id": 525,
+      "kind": "file",
+      "path": "src/main.rs",
+      "svg_url": "/v1/icons/525/svg"
+    },
+    {
+      "icon_id": null,
+      "kind": "file",
+      "path": "unknown.nope",
+      "svg_url": null
+    },
+    {
+      "icon_id": 1054,
+      "kind": "folder",
+      "path": "src",
+      "svg_url": "/v1/icons/1054/svg"
+    }
+  ]
+}

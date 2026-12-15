@@ -1,0 +1,466 @@
+---
+source: tests/contract_openapi.rs
+expression: value
+---
+{
+  "components": {
+    "schemas": {
+      "BatchEntry": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/IconKind"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "BatchRequest": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/BatchEntry"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "type": "object"
+      },
+      "BatchResponse": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/BatchResult"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "type": "object"
+      },
+      "BatchResult": {
+        "properties": {
+          "icon_id": {
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IconKind"
+          },
+          "path": {
+            "type": "string"
+          },
+          "svg_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "HealthStatus": {
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "IconKind": {
+        "enum": [
+          "file",
+          "folder"
+        ],
+        "type": "string"
+      },
+      "IconMatch": {
+        "properties": {
+          "icon_id": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IconKind"
+          },
+          "path": {
+            "type": "string"
+          },
+          "svg_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "path",
+          "icon_id",
+          "svg_url"
+        ],
+        "type": "object"
+      },
+      "IconMeta": {
+        "properties": {
+          "icon_id": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "svg_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "icon_id",
+          "svg_url"
+        ],
+        "type": "object"
+      },
+      "PathQuery": {
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "Problem": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "status": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "",
+    "license": {
+      "name": ""
+    },
+    "title": "iconator",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "healthz",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            },
+            "description": "Process is up"
+          }
+        },
+        "tags": [
+          "handlers"
+        ]
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "readyz",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            },
+            "description": "Lookup maps are loaded"
+          }
+        },
+        "tags": [
+          "handlers"
+        ]
+      }
+    },
+    "/v1/icons/file": {
+      "get": {
+        "operationId": "get_file_icon",
+        "parameters": [
+          {
+            "description": "File path to look up",
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IconMatch"
+                }
+              }
+            },
+            "description": "Matching file icon"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Invalid path"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No icon for this file"
+          }
+        },
+        "tags": [
+          "handlers"
+        ]
+      }
+    },
+    "/v1/icons/folder": {
+      "get": {
+        "operationId": "get_folder_icon",
+        "parameters": [
+          {
+            "description": "Folder path to look up",
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IconMatch"
+                }
+              }
+            },
+            "description": "Matching folder icon"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Invalid path"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No icon for this folder"
+          }
+        },
+        "tags": [
+          "handlers"
+        ]
+      }
+    },
+    "/v1/icons/lookup": {
+      "post": {
+        "operationId": "batch_lookup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResponse"
+                }
+              }
+            },
+            "description": "Per-entry lookup results"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Invalid batch"
+          }
+        },
+        "tags": [
+          "handlers"
+        ]
+      }
+    },
+    "/v1/icons/{id}": {
+      "get": {
+        "operationId": "get_icon_meta",
+        "parameters": [
+          {
+            "description": "Numeric icon id",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IconMeta"
+                }
+              }
+            },
+            "description": "Icon metadata"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Invalid icon id"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "SVG missing on disk"
+          }
+        },
+        "tags": [
+          "handlers"
+        ]
+      }
+    },
+    "/v1/icons/{id}/svg": {
+      "get": {
+        "operationId": "get_icon_svg",
+        "parameters": [
+          {
+            "description": "Numeric icon id",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SVG body"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Invalid icon id"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "SVG missing on disk"
+          }
+        },
+        "tags": [
+          "handlers"
+        ]
+      }
+    }
+  }
+}
