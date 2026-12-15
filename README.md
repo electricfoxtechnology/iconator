@@ -43,22 +43,6 @@ Playwright screenshots of the **deployed** Worker at [iconator.electricfoxconsul
 
 Regenerate with `cd e2e && WORKER_URL=https://iconator.electricfoxconsulting-10e.workers.dev npx playwright test --config playwright.worker-screenshots.config.ts`.
 
-```mermaid
-C4Context
-  title Iconator Worker — context and container
-
-  Person(dev, "HTTP client", "Looks up file and folder icons")
-  System(worker, "Iconator Worker", "Rust on Cloudflare Workers")
-  System_Ext(r2, "R2 iconator-icons", "{id}.svg")
-  System_Ext(wasm, "WASM library", "Zero-server sibling")
-  System_Ext(axum, "Axum (web-server)", "Portable HTTP fallback")
-
-  Rel(dev, worker, "GET /v1/icons/...")
-  Rel(worker, r2, "R2 binding ICONS")
-  Rel(dev, wasm, "Optional in-browser")
-  Rel(dev, axum, "Optional non-Cloudflare")
-```
-
 Live: https://iconator.electricfoxconsulting-10e.workers.dev — edge startup **4 ms**.
 
 ## WASM demo
@@ -78,23 +62,18 @@ Regenerate with `cd e2e && npx playwright test tests/screenshots.spec.ts`.
 ## Architecture
 
 ```mermaid
-C4Context
-  title Iconator — context and container
-
-  Person(client, "HTTP / page / extension", "Looks up file and folder icons")
-  System(lib, "Iconator library", "Pure FST lookup")
-  System(worker, "Cloudflare Worker", "Recommended HTTP")
-  System_Ext(r2, "R2 iconator-icons", "{id}.svg")
-  System(wasm, "WASM + JS", "Zero-server sibling")
-  System_Ext(axum, "Axum (web-server)", "Portable HTTP fallback")
-
-  Rel(client, worker, "GET /v1/icons/...")
-  Rel(worker, lib, "lookup_file_str / lookup_folder_str")
-  Rel(worker, r2, "binding ICONS")
-  Rel(client, wasm, "lookupFile / lookupFolder")
-  Rel(wasm, lib, "same maps")
-  Rel(client, axum, "Optional non-Cloudflare")
+flowchart LR
+  P["HTTP client"] -->|"GET /v1/icons/... · JSON / SVG"| W["Iconator Worker<br/>Rust on Cloudflare Workers"]
+  W -->|"get {id}.svg"| R["R2 iconator-icons<br/>binding ICONS"]
 ```
+
+```mermaid
+flowchart LR
+  F["worker.rs<br/>fetch, CORS, R2"] -->|"dispatch"| A["api.rs<br/>JSON, problem+json"]
+  A -->|"lookup_file_str"| L["FST library<br/>maps, path, lookup"]
+```
+
+Context is the first diagram (client, Worker, R2). Container is the second (fetch adapter, HTTP dispatch, FST maps). Siblings off this path: WASM (`wasm`) and Axum (`web-server`).
 
 Single crate with `rlib` (native tests and reuse) plus `cdylib` (`wasm-pack` **or** `worker-build`). Features `wasm` and `worker` are mutually exclusive. The pure lookup is not duplicated.
 
