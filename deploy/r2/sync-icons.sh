@@ -13,19 +13,32 @@ if [[ -z "$BUCKET" ]]; then
   exit 1
 fi
 
-if ! command -v wrangler >/dev/null 2>&1; then
+if [[ -x "$ROOT/node_modules/.bin/wrangler" ]]; then
+  WRANGLER="$ROOT/node_modules/.bin/wrangler"
+elif command -v wrangler >/dev/null 2>&1; then
+  WRANGLER="$(command -v wrangler)"
+else
   echo "wrangler is not on PATH. Install it with npm install -D wrangler." >&2
   exit 1
 fi
 
-count=0
-for svg in "$ROOT"/icons/*.svg; do
+export BUCKET WRANGLER
+upload() {
+  local svg="$1"
+  local name
   name="$(basename "$svg")"
-  wrangler r2 object put "${BUCKET}/${name}" \
+  "$WRANGLER" r2 object put "${BUCKET}/${name}" \
     --file "$svg" \
-    --content-type "image/svg+xml"
-  count=$((count + 1))
-done
+    --content-type "image/svg+xml" \
+    --remote \
+    >/dev/null
+}
+export -f upload
+
+count=$(find "$ROOT/icons" -maxdepth 1 -name '*.svg' | wc -l | tr -d ' ')
+# Modest parallelism. High -P can 500 against the R2 API.
+find "$ROOT/icons" -maxdepth 1 -name '*.svg' -print0 \
+  | xargs -0 -n 1 -P 4 bash -c 'upload "$0"'
 
 echo "Uploaded ${count} SVGs to r2://${BUCKET}/"
 echo "Apply CORS if hosts will fetch() SVG text:"

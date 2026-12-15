@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iconator — Cloudflare Worker</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101218;
+        --panel: #181c27;
+        --border: #2a3142;
+        --text: #e8ecf4;
+        --muted: #93a0b8;
+        --accent: #7aa2ff;
+        --miss: #c97a7a;
+        --ok: #7dcea0;
+        --font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font);
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+      }
+      main {
+        max-width: 52rem;
+        margin: 0 auto;
+        padding: 2.5rem 1.25rem 4rem;
+      }
+      h1 {
+        font-size: 1.6rem;
+        font-weight: 600;
+        margin: 0 0 0.35rem;
+      }
+      .lede {
+        color: var(--muted);
+        margin: 0 0 1.75rem;
+        line-height: 1.5;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.1rem 1.2rem;
+        margin-bottom: 1rem;
+      }
+      label {
+        display: block;
+        font-size: 0.78rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 0.4rem;
+      }
+      input[type="text"] {
+        width: 100%;
+        background: #0e121a;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.55rem 0.7rem;
+        font-family: var(--mono);
+        font-size: 0.95rem;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+      }
+      button {
+        background: var(--accent);
+        color: #0b1020;
+        border: 0;
+        border-radius: 8px;
+        padding: 0.45rem 0.85rem;
+        font: 600 0.9rem var(--font);
+        cursor: pointer;
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+      .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+      .presets button {
+        background: #232a3b;
+        color: var(--text);
+        font-weight: 500;
+        font-size: 0.82rem;
+      }
+      .result {
+        display: grid;
+        grid-template-columns: 72px 1fr;
+        gap: 1rem;
+        align-items: start;
+        min-height: 72px;
+      }
+      .icon-frame {
+        width: 72px;
+        height: 72px;
+        border-radius: 10px;
+        background: #0e121a;
+        border: 1px dashed var(--border);
+        display: grid;
+        place-items: center;
+      }
+      .icon-frame img {
+        width: 48px;
+        height: 48px;
+      }
+      .meta {
+        font-family: var(--mono);
+        font-size: 0.88rem;
+        line-height: 1.45;
+      }
+      pre {
+        margin: 0.6rem 0 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font: 0.8rem/1.4 var(--mono);
+        color: var(--muted);
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .miss {
+        color: var(--miss);
+      }
+      .muted {
+        color: var(--muted);
+      }
+      footer {
+        margin-top: 1.5rem;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      a {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Iconator Worker</h1>
+      <p class="lede">
+        Live HTTP lookup on Cloudflare Workers. JSON from the edge; SVGs from R2
+        via <code>GET /v1/icons/{id}/svg</code>.
+      </p>
+
+      <section class="panel">
+        <label for="api-base">Worker origin</label>
+        <input id="api-base" type="text" spellcheck="false" />
+        <p id="health" class="muted" style="margin: 0.45rem 0 0; font-size: 0.85rem">
+          Checking /healthz…
+        </p>
+      </section>
+
+      <section class="panel">
+        <label for="path">Path</label>
+        <input id="path" type="text" spellcheck="false" value="src/main.rs" />
+        <div class="row">
+          <button id="lookup-file" type="button">Lookup file</button>
+          <button id="lookup-folder" type="button" class="secondary">
+            Lookup folder
+          </button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <label>Presets</label>
+        <div class="presets" id="presets"></div>
+      </section>
+
+      <section class="panel">
+        <div class="result">
+          <div class="icon-frame" id="icon-frame">
+            <span class="muted" id="icon-placeholder">—</span>
+            <img id="icon-img" alt="" hidden />
+          </div>
+          <div>
+            <div class="meta" id="meta">Calling Worker…</div>
+            <pre id="json"></pre>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        Deployed Worker HTTP API.
+        <a href="https://github.com/vscode-icons/vscode-icons">vscode-icons</a>
+        SVGs, CC-BY-4.0.
+      </footer>
+    </main>
+    <script type="module">
+      const DEFAULT_API = "https://iconator.electricfoxconsulting-10e.workers.dev";
+      const apiInput = document.getElementById("api-base");
+      const pathInput = document.getElementById("path");
+      const meta = document.getElementById("meta");
+      const jsonEl = document.getElementById("json");
+      const health = document.getElementById("health");
+      const img = document.getElementById("icon-img");
+      const placeholder = document.getElementById("icon-placeholder");
+      const presetsEl = document.getElementById("presets");
+
+      const presets = [
+        { label: "src/main.rs", path: "src/main.rs", kind: "file" },
+        { label: "package.json", path: "package.json", kind: "file" },
+        { label: "./.github", path: "./.github", kind: "folder" },
+        { label: "src", path: "src", kind: "folder" },
+        { label: "no-such.ext", path: "no-such.ext", kind: "file" },
+      ];
+
+      function apiBase() {
+        return apiInput.value.replace(/\/+$/, "");
+      }
+
+      function showIcon(url) {
+        placeholder.hidden = true;
+        img.hidden = false;
+        img.alt = "icon";
+        img.src = url;
+      }
+
+      function hideIcon() {
+        img.hidden = true;
+        img.removeAttribute("src");
+        placeholder.hidden = false;
+        placeholder.textContent = "—";
+      }
+
+      async function lookup(kind) {
+        const path = pathInput.value;
+        const url = `${apiBase()}/v1/icons/${kind}?path=${encodeURIComponent(path)}`;
+        meta.innerHTML = `<span class="muted">GET ${url.replace(apiBase(), "")}</span>`;
+        jsonEl.textContent = "";
+        hideIcon();
+        const res = await fetch(url);
+        const body = await res.json();
+        jsonEl.textContent = JSON.stringify(body, null, 2);
+        if (res.ok && body.icon_id != null) {
+          const svg = `${apiBase()}${body.svg_url}`;
+          meta.innerHTML = `<span class="ok">HTTP ${res.status} · icon_id ${body.icon_id}</span><br><span class="muted">${kind} ${path}</span><br><span class="muted">${body.svg_url}</span>`;
+          showIcon(svg);
+        } else {
+          meta.innerHTML = `<span class="miss">HTTP ${res.status} · ${body.title ?? "error"}</span><br><span class="muted">${kind} ${path}</span>`;
+        }
+      }
+
+      async function ping() {
+        try {
+          const res = await fetch(`${apiBase()}/healthz`);
+          const body = await res.json();
+          health.innerHTML = `<span class="ok">/healthz ${res.status} ${JSON.stringify(body)}</span>`;
+        } catch (err) {
+          health.innerHTML = `<span class="miss">health check failed: ${err}</span>`;
+        }
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      apiInput.value = params.get("api") ?? DEFAULT_API;
+
+      for (const preset of presets) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = preset.label;
+        btn.addEventListener("click", () => {
+          pathInput.value = preset.path;
+          lookup(preset.kind);
+        });
+        presetsEl.appendChild(btn);
+      }
+
+      document.getElementById("lookup-file").addEventListener("click", () => lookup("file"));
+      document.getElementById("lookup-folder").addEventListener("click", () => lookup("folder"));
+      pathInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") lookup("file");
+      });
+      apiInput.addEventListener("change", ping);
+
+      await ping();
+      await lookup("file");
+    </script>
+  </body>
+</html>

@@ -1,9 +1,16 @@
+#[cfg(all(feature = "wasm", feature = "worker"))]
+compile_error!("features `wasm` and `worker` are mutually exclusive");
+
+pub mod api;
 mod lookup;
-mod maps;
+pub(crate) mod maps;
 mod path;
 
 #[cfg(feature = "wasm")]
 mod wasm;
+
+#[cfg(feature = "worker")]
+mod worker;
 
 pub use lookup::{get_icon_for_file, get_icon_for_folder};
 

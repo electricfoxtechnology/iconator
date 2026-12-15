@@ -2,8 +2,14 @@
 /pkg
 /web/pkg
 .env
+.dev.vars
 e2e/node_modules
 e2e/test-results
 e2e/playwright-report
 e2e/blob-report
 e2e/playwright/.cache
+node_modules
+.wrangler
+/build
+worker-configuration.d.ts
+worker-startup.cpuprofile

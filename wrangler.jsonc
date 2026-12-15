@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "iconator",
+  "main": "build/worker/shim.mjs",
+  "compatibility_date": "2026-12-15",
+  "account_id": "10e3bb9898aed88157e33d94affe2e69",
+  "build": {
+    "command": "worker-build --release --features worker"
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "r2_buckets": [
+    {
+      "binding": "ICONS",
+      "bucket_name": "iconator-icons"
+    }
+  ],
+  "env": {
+    "staging": {
+      "name": "iconator-staging",
+      "r2_buckets": [
+        {
+          "binding": "ICONS",
+          "bucket_name": "iconator-icons"
+        }
+      ]
+    }
+  }
+}

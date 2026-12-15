@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [wasm]
+    branches: [wasm, worker]
   pull_request:
 
 permissions:
@@ -44,6 +44,22 @@ jobs:
           name: iconator-wasm-pkg
           path: web/pkg
 
+  worker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@1.100.1
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install worker-build
+        run: cargo install worker-build --locked
+      - run: worker-build --release --features worker
+      - name: Report Worker size
+        run: |
+          wc -c build/index.wasm build/index_bg.wasm 2>/dev/null || true
+          gzip -c build/index_bg.wasm 2>/dev/null | wc -c || gzip -c build/index.wasm | wc -c
+
   e2e:
     needs: wasm
     runs-on: ubuntu-24.04
@@ -70,5 +86,43 @@ jobs:
         if: failure()
         with:
           name: playwright-report
+          path: e2e/playwright-report
+          if-no-files-found: ignore
+
+  e2e-worker:
+    needs: worker
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@1.100.1
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Install worker-build
+        run: cargo install worker-build --locked
+      - run: bash deploy/r2/seed-local.sh
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: npx playwright test --config playwright.worker.config.ts
+        working-directory: e2e
+        env:
+          CI: true
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: playwright-worker-report
           path: e2e/playwright-report
           if-no-files-found: ignore

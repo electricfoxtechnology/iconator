@@ -35,3 +35,10 @@ pub fn extension(key: &[u8]) -> Option<u64> {
 pub fn folder(key: &[u8]) -> Option<u64> {
     FOLDER_ICONS.get(key)
 }
+
+/// Touch the compile-time maps so `/readyz` fails fast on a corrupt embed.
+pub fn ensure_loaded() {
+    let _ = filename(b"");
+    let _ = extension(b"");
+    let _ = folder(b"");
+}
