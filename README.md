@@ -33,18 +33,18 @@ Regenerate with `cd e2e && npx playwright test tests/screenshots.spec.ts`.
 ## Architecture
 
 ```mermaid
-C4Context
-  title Iconator WASM — context and container
-
-  Person(dev, "IDE / page / extension", "Looks up file and folder icons")
-  System(iconator, "Iconator WASM", "Pure FST lookup in the browser")
-  System_Ext(assets, "Static origin", "icons/{id}.svg — local files or R2")
-  System_Ext(http, "HTTP service (web-server branch)", "Language-agnostic fallback")
-
-  Rel(dev, iconator, "lookupFile / lookupFolder")
-  Rel(iconator, assets, "iconUrl → GET {id}.svg")
-  Rel(dev, http, "Optional fallback")
+flowchart LR
+  P["Page / extension"] -->|"lookupFile / lookupFolder"| W["Iconator WASM<br/>pure FST lookup"]
+  W -->|"iconUrl GET {id}.svg"| S["Static origin<br/>local icons/ or R2"]
 ```
+
+```mermaid
+flowchart LR
+  J["iconator.js"] -->|"wasm-bindgen"| M["wasm.rs"]
+  M -->|"lookup_file_str"| L["FST library<br/>maps, path, lookup"]
+```
+
+Context is the first diagram (page, WASM module, SVG origin). Container is the second (JS wrapper, wasm-bindgen exports, FST maps). HTTP siblings: Worker (`worker`) and Axum (`web-server`).
 
 Single crate with `rlib` (native tests and reuse) plus `cdylib` (wasm-pack). The pure lookup remains a reusable library; the WASM and JS layers sit on top of it.
 
