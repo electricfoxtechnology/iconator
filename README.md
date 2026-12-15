@@ -6,6 +6,8 @@ The original assignment required a web server plus a short design note. This doc
 
 ## Architecture
 
+![Iconator C4 model: context and container view](docs/c4-context-container.png)
+
 Single crate with `lib` + `bin`. The pure lookup remains a reusable library; the HTTP layer sits on top of it.
 
 ```
