@@ -20,11 +20,7 @@ iconUrl(525);                  // ../icons/525.svg
 
 Playwright screenshots of `web/index.html` (WASM loaded in Chromium, SVGs from local `icons/`).
 
-![File lookup: src/main.rs → icon 525](docs/demo-file-rs.png)
-
-![Filename mapping: package.json → icon 381](docs/demo-package-json.png)
-
-![Folder lookup: .github → icon 862](docs/demo-folder-github.png)
+![Lookup: src/main.rs → icon 525](docs/demo-file-rs.png)
 
 ![Miss: unknown extension → no icon](docs/demo-miss.png)
 

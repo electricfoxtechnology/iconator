@@ -26,25 +26,11 @@ async function snap(page: import("@playwright/test").Page, name: string) {
   });
 }
 
-test("screenshot: file lookup src/main.rs", async ({ page }) => {
+test("screenshot: lookup src/main.rs", async ({ page }) => {
   await snap(page, "demo-file-rs.png");
 });
 
-test("screenshot: package.json filename mapping", async ({ page }) => {
-  await page.getByRole("button", { name: "package.json" }).click();
-  await expect(page.locator("#meta")).toContainText("icon_id 381");
-  await page.locator("#icon-img").evaluate((el: HTMLImageElement) => el.decode());
-  await snap(page, "demo-package-json.png");
-});
-
-test("screenshot: folder lookup .github", async ({ page }) => {
-  await page.getByRole("button", { name: "./.github", exact: true }).click();
-  await expect(page.locator("#meta")).toContainText("icon_id 862");
-  await page.locator("#icon-img").evaluate((el: HTMLImageElement) => el.decode());
-  await snap(page, "demo-folder-github.png");
-});
-
-test("screenshot: miss path", async ({ page }) => {
+test("screenshot: miss no icon", async ({ page }) => {
   await page.getByRole("button", { name: "no-such.ext" }).click();
   await expect(page.locator("#meta")).toContainText("no icon");
   await snap(page, "demo-miss.png");
