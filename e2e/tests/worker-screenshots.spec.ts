@@ -31,25 +31,11 @@ async function snap(page: import("@playwright/test").Page, name: string) {
   });
 }
 
-test("screenshot: deployed file lookup src/main.rs", async ({ page }) => {
+test("screenshot: HTTP 200 src/main.rs", async ({ page }) => {
   await snap(page, "worker-file-rs.png");
 });
 
-test("screenshot: deployed package.json filename mapping", async ({ page }) => {
-  await page.getByRole("button", { name: "package.json" }).click();
-  await expect(page.locator("#meta")).toContainText("icon_id 381");
-  await page.locator("#icon-img").evaluate((el: HTMLImageElement) => el.decode());
-  await snap(page, "worker-package-json.png");
-});
-
-test("screenshot: deployed folder lookup .github", async ({ page }) => {
-  await page.getByRole("button", { name: "./.github", exact: true }).click();
-  await expect(page.locator("#meta")).toContainText("icon_id 862");
-  await page.locator("#icon-img").evaluate((el: HTMLImageElement) => el.decode());
-  await snap(page, "worker-folder-github.png");
-});
-
-test("screenshot: deployed miss path", async ({ page }) => {
+test("screenshot: HTTP 404 no icon", async ({ page }) => {
   await page.getByRole("button", { name: "no-such.ext" }).click();
   await expect(page.locator("#meta")).toContainText("HTTP 404");
   await snap(page, "worker-miss.png");

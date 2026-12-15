@@ -33,13 +33,9 @@ A `workers-rs` fetch handler on the edge. It calls the same `lookup_file_str` / 
 
 Playwright screenshots of the **deployed** Worker at [iconator.electricfoxconsulting-10e.workers.dev](https://iconator.electricfoxconsulting-10e.workers.dev) (`web/worker.html` fetching live JSON and R2 SVGs).
 
-![File lookup on the deployed Worker: src/main.rs → icon 525](docs/worker-file-rs.png)
+![HTTP 200: src/main.rs → icon 525](docs/worker-file-rs.png)
 
-![Filename mapping on the deployed Worker: package.json → icon 381](docs/worker-package-json.png)
-
-![Folder lookup on the deployed Worker: .github → icon 862](docs/worker-folder-github.png)
-
-![Miss on the deployed Worker: unknown extension → problem+json 404](docs/worker-miss.png)
+![HTTP 404: no icon for an unknown extension](docs/worker-miss.png)
 
 Regenerate with `cd e2e && WORKER_URL=https://iconator.electricfoxconsulting-10e.workers.dev npx playwright test --config playwright.worker-screenshots.config.ts`.
 
@@ -47,17 +43,7 @@ Live: https://iconator.electricfoxconsulting-10e.workers.dev — edge startup **
 
 ## WASM demo
 
-Playwright screenshots of `web/index.html` (WASM loaded in Chromium, SVGs from local `icons/`).
-
-![File lookup: src/main.rs → icon 525](docs/demo-file-rs.png)
-
-![Filename mapping: package.json → icon 381](docs/demo-package-json.png)
-
-![Folder lookup: .github → icon 862](docs/demo-folder-github.png)
-
-![Miss: unknown extension → no icon](docs/demo-miss.png)
-
-Regenerate with `cd e2e && npx playwright test tests/screenshots.spec.ts`.
+The WASM demo page is `web/index.html` (SVGs from local `icons/`). Screenshots of that page live on branch `wasm`.
 
 ## Architecture
 
