@@ -388,52 +388,6 @@ npx wrangler deploy
 
 Staging: `wrangler deploy --env staging`. Optional GitHub Actions CD uses `CLOUDFLARE_API_TOKEN` when present.
 
-## Design note summary
-
-Short record of the main decisions. Full reasoning is in the sections above.
-
-### Libraries and frameworks
-
-| Concern | Chosen | Alternatives considered | Why this one |
-|---|---|---|---|
-| HTTP delivery | **workers-rs** + **worker-build** | Axum/Docker (`web-server`), Axum-in-Worker `http` feature, TypeScript Worker | Same language as the maps; native R2; edge latency; Axum remains the portable fallback. |
-| Browser delivery | **wasm-bindgen** + **wasm-pack** `--target web` | raw `cargo build --target wasm32-unknown-unknown` | Direct function calls; official JS glue. |
-| Maps | **fst** (existing) | — | Already used by the library; compile-time maps, O(key) lookup, no runtime database. |
-| Serialisation | **serde** / **serde_json** | — | Ubiquitous; same JSON field names as Axum. |
-| Bindings | optional `wasm` / `worker` features | always-on wasm-bindgen, separate crates | Native `cargo test` stays an ordinary rlib. Features are mutually exclusive. |
-| Panic hook | **console_error_panic_hook** | Default panic = silence | Demo, Worker, and hosts can see a Rust panic. |
-| Allocator | Default | `wee_alloc` | `wee_alloc` is unmaintained. 40 KiB browser WASM is already small. |
-| Logging (HTTP) | JSON `console_log` + Workers observability | tracing in the isolate, env_logger | Platform contract; request_id / method / path / status / ms match Axum TraceLayer fields. |
-| Errors (HTTP) | RFC 7807 problem+json | ad-hoc JSON, empty 404 | Same URIs and bodies as `web-server`. |
-| OpenAPI | static `openapi/openapi.json` | utoipa in the Worker, Pact | Contract matches Axum without generating docs at the edge. |
-| Testing (unit) | **rstest** + `src/api.rs` dispatch tests | — | Table-driven lookup/path cases plus Axum-shaped HTTP bodies. |
-| E2E | **Official Node Playwright** (`@playwright/test` 1.66) | playwright-rs, wasm-bindgen-test only | Mature tooling, official browsers, expected by reviewers. |
-| Static server | **Node stdlib** (`e2e/static-server.mjs`) | python http.server, extra npm `serve` | Same-origin WASM + SVG; stack stays Rust + JS. |
-| SVG host (HTTP) | **R2** binding `ICONS` on `iconator-icons` | disk `ICONS_DIR`, embed, other buckets | Edge-local reads; dedicated bucket. |
-| SVG host (WASM default) | Local `icons/` | Embed in WASM | Demo, e2e, and offline stay zero-cloud. |
-| SVG host (WASM optional) | Public R2 origin via `iconBase` | Worker proxy, Cloudflare Images | Same `iconUrl` contract; custom domain for production cache. |
-| CLI / config | **wrangler.jsonc** | wrangler.toml | Matches other Electric Fox Workers; schema-backed. |
-
-### Key design decisions
-
-| Decision | Choice | Alternatives considered | Why |
-|---|---|---|---|
-| Persistence | None (pure in-memory FST) | SQLite, sled, Postgres, Redis, IndexedDB, D1 | Data is completely static and compile-time. No mutable state or user data. A database adds complexity for zero benefit. |
-| Icon assets | Host-supplied `{id}.svg` (R2 binding or URL) | Embed all SVGs in the binary | ~1000 files; embedding bloats a 40 KiB module and forces rebuilds for icon-only changes. |
-| Path safety | Hardened string shim (no unwraps, reject traversal / NUL / over-long) | Leave original Unix `OsStrExt` unwraps; Axum `file_name` reduction | Browser and Worker paths are strings. User-supplied paths must not panic or traverse. |
-| Structure | Single crate, thin modules (`maps` / `path` / `lookup` / `api` / `wasm` / `worker`) | Monolithic `lib.rs`; duplicate lookup in the Worker | Matches `electric-api`, keeps the pure lookup reusable, stays easy to test and extend. |
-| Deployment shape | Worker HTTP + WASM sibling | Containerised Axum only | Worker is the production HTTP API. WASM is zero-infra. Axum is the assignment/portable fallback. |
-| Auth / secrets | None at runtime | — | Out of scope. Public icon metadata. Deploy uses Wrangler login / optional CI token. |
-| `std` | Keep `std` | `no_std` | Target already has `std`; `fst` uses `std`. |
-
-### Productionisation baseline
-
-- Worker on `workers.dev` (custom domain later) plus release WASM and R2 SVGs.
-- `/healthz`, `/readyz`, JSON logs with request IDs, static OpenAPI, CORS.
-- CI: fmt, clippy, `cargo test`, wasm-pack, worker-build, Playwright (demo + Worker).
-- No secrets at runtime.
-- Next steps: custom domain, WAF rate limit, content-hashed WASM assets, SRI. Axum/Docker on `web-server` remains the portable HTTP fallback.
-
 ## Assignment context
 
 Original brief (Mainmatter):
