@@ -1,0 +1,11 @@
+{
+  "name": "iconator-wasm-e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "serve": "node static-server.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

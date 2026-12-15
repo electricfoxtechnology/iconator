@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iconator — WASM icon lookup</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101218;
+        --panel: #181c27;
+        --border: #2a3142;
+        --text: #e8ecf4;
+        --muted: #93a0b8;
+        --accent: #7aa2ff;
+        --miss: #c97a7a;
+        --ok: #7dcea0;
+        --font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: var(--font);
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+      }
+      main {
+        max-width: 52rem;
+        margin: 0 auto;
+        padding: 2.5rem 1.25rem 4rem;
+      }
+      h1 {
+        font-size: 1.6rem;
+        font-weight: 600;
+        margin: 0 0 0.35rem;
+      }
+      .lede {
+        color: var(--muted);
+        margin: 0 0 1.75rem;
+        line-height: 1.5;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.1rem 1.2rem;
+        margin-bottom: 1rem;
+      }
+      label {
+        display: block;
+        font-size: 0.78rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 0.4rem;
+      }
+      input[type="text"] {
+        width: 100%;
+        background: #0e121a;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.55rem 0.7rem;
+        font-family: var(--mono);
+        font-size: 0.95rem;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+      }
+      button {
+        background: var(--accent);
+        color: #0b1020;
+        border: 0;
+        border-radius: 8px;
+        padding: 0.45rem 0.85rem;
+        font: 600 0.9rem var(--font);
+        cursor: pointer;
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+      .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+      .presets button {
+        background: #232a3b;
+        color: var(--text);
+        font-weight: 500;
+        font-size: 0.82rem;
+      }
+      .result {
+        display: grid;
+        grid-template-columns: 72px 1fr;
+        gap: 1rem;
+        align-items: center;
+        min-height: 72px;
+      }
+      .icon-frame {
+        width: 72px;
+        height: 72px;
+        border-radius: 10px;
+        background: #0e121a;
+        border: 1px dashed var(--border);
+        display: grid;
+        place-items: center;
+      }
+      .icon-frame img {
+        width: 48px;
+        height: 48px;
+      }
+      .meta {
+        font-family: var(--mono);
+        font-size: 0.92rem;
+        line-height: 1.45;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .miss {
+        color: var(--miss);
+      }
+      .muted {
+        color: var(--muted);
+      }
+      footer {
+        margin-top: 1.5rem;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+      a {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Iconator</h1>
+      <p class="lede">
+        Client-side file and folder icon lookup. The FST maps run in WebAssembly;
+        SVG assets are loaded from a static path (local <code>icons/</code> by
+        default, or an optional R2 public URL).
+      </p>
+
+      <section class="panel">
+        <label for="icon-base">Icon asset base</label>
+        <input
+          id="icon-base"
+          type="text"
+          spellcheck="false"
+          value="../icons"
+          aria-describedby="icon-base-help"
+        />
+        <p id="icon-base-help" class="muted" style="margin: 0.45rem 0 0; font-size: 0.85rem">
+          Default is local. Paste an R2 origin such as
+          <code>https://icons.example.com</code> to fetch remote SVGs.
+        </p>
+      </section>
+
+      <section class="panel">
+        <label for="path">Path</label>
+        <input id="path" type="text" spellcheck="false" value="src/main.rs" />
+        <div class="row">
+          <button id="lookup-file" type="button">Lookup file</button>
+          <button id="lookup-folder" type="button" class="secondary">
+            Lookup folder
+          </button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <label>Presets</label>
+        <div class="presets" id="presets"></div>
+      </section>
+
+      <section class="panel">
+        <div class="result">
+          <div class="icon-frame" id="icon-frame">
+            <span class="muted" id="icon-placeholder">—</span>
+            <img id="icon-img" alt="" hidden />
+          </div>
+          <div class="meta" id="meta">Loading WASM…</div>
+        </div>
+      </section>
+
+      <footer>
+        Zero-server lookup. HTTP API remains on the
+        <code>web-server</code> branch.
+        <a href="https://github.com/vscode-icons/vscode-icons">vscode-icons</a>
+        SVGs, CC-BY-4.0.
+      </footer>
+    </main>
+    <script type="module">
+      import {
+        init,
+        lookupFile,
+        lookupFolder,
+        iconUrl,
+        setIconBase,
+      } from "./iconator.js";
+
+      const pathInput = document.getElementById("path");
+      const baseInput = document.getElementById("icon-base");
+      const meta = document.getElementById("meta");
+      const img = document.getElementById("icon-img");
+      const placeholder = document.getElementById("icon-placeholder");
+      const presetsEl = document.getElementById("presets");
+
+      const presets = [
+        { label: "src/main.rs", path: "src/main.rs", kind: "file", expect: 525 },
+        { label: "package.json", path: "package.json", kind: "file", expect: 381 },
+        { label: "./test.js", path: "./test.js", kind: "file", expect: 296 },
+        { label: "./.github", path: "./.github", kind: "folder", expect: 862 },
+        { label: "src", path: "src", kind: "folder", expect: 1054 },
+        { label: "no-such.ext", path: "no-such.ext", kind: "file", expect: null },
+      ];
+
+      function applyBase() {
+        const params = new URLSearchParams(window.location.search);
+        const fromQuery = params.get("iconBase");
+        if (fromQuery) {
+          baseInput.value = fromQuery;
+        }
+        setIconBase(baseInput.value);
+      }
+
+      function showMiss(path, kind, detail) {
+        img.hidden = true;
+        img.removeAttribute("src");
+        placeholder.hidden = false;
+        placeholder.textContent = "—";
+        meta.innerHTML = `<span class="miss">no icon</span><br><span class="muted">${kind} ${path}</span>${
+          detail ? `<br><span class="muted">${detail}</span>` : ""
+        }`;
+      }
+
+      function showHit(path, kind, id) {
+        const url = iconUrl(id);
+        placeholder.hidden = true;
+        img.hidden = false;
+        img.alt = `icon ${id}`;
+        img.src = url;
+        meta.innerHTML = `<span class="ok">icon_id ${id}</span><br><span class="muted">${kind} ${path}</span><br><span class="muted">${url}</span>`;
+      }
+
+      function run(kind) {
+        applyBase();
+        const path = pathInput.value;
+        const id = kind === "folder" ? lookupFolder(path) : lookupFile(path);
+        if (id === undefined) {
+          showMiss(path, kind);
+        } else {
+          showHit(path, kind, id);
+        }
+      }
+
+      for (const preset of presets) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = preset.label;
+        btn.dataset.path = preset.path;
+        btn.dataset.kind = preset.kind;
+        btn.addEventListener("click", () => {
+          pathInput.value = preset.path;
+          run(preset.kind);
+        });
+        presetsEl.appendChild(btn);
+      }
+
+      document.getElementById("lookup-file").addEventListener("click", () => run("file"));
+      document
+        .getElementById("lookup-folder")
+        .addEventListener("click", () => run("folder"));
+      pathInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          run("file");
+        }
+      });
+      baseInput.addEventListener("change", applyBase);
+
+      try {
+        await init({ iconBase: baseInput.value });
+        applyBase();
+        meta.innerHTML = '<span class="muted">Ready. Lookup a path or pick a preset.</span>';
+        run("file");
+      } catch (err) {
+        meta.innerHTML = `<span class="miss">failed to load WASM</span><br><span class="muted">${err}</span>`;
+      }
+    </script>
+  </body>
+</html>
