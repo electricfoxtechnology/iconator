@@ -8,8 +8,8 @@ pub use error::IconError;
 pub use service::IconService;
 pub use state::AppState;
 
-use axum::routing::{get, post};
 use axum::Router;
+use axum::routing::{get, post};
 use utoipa::OpenApi;
 
 pub fn routes(state: AppState) -> Router {

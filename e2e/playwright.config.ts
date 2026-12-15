@@ -14,7 +14,7 @@ export default defineConfig({
   },
   webServer: startLocalServer
     ? {
-        command: `${process.env.HOME}/.cargo/bin/cargo run`,
+        command: "cargo run",
         cwd: "..",
         url: "http://127.0.0.1:3000/healthz",
         reuseExistingServer: true,

@@ -1,8 +1,8 @@
 pub mod dtos;
 pub mod handlers;
 
-use axum::routing::get;
 use axum::Router;
+use axum::routing::get;
 use utoipa::OpenApi;
 
 pub fn routes() -> Router {

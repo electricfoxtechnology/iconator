@@ -65,10 +65,7 @@ impl Config {
 
     pub fn validate(&self) -> Result<()> {
         if !self.icons_dir.is_dir() {
-            bail!(
-                "ICONS_DIR is not a directory: {}",
-                self.icons_dir.display()
-            );
+            bail!("ICONS_DIR is not a directory: {}", self.icons_dir.display());
         }
         if self.max_path_len == 0 {
             bail!("MAX_PATH_LEN must be greater than 0");

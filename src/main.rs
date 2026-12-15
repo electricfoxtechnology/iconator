@@ -23,8 +23,6 @@ async fn main() -> anyhow::Result<()> {
     let listener = TcpListener::bind(addr)
         .await
         .with_context(|| format!("bind {addr}"))?;
-    axum::serve(listener, app)
-        .await
-        .context("serve http")?;
+    axum::serve(listener, app).await.context("serve http")?;
     Ok(())
 }

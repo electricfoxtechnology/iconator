@@ -1,3 +1,5 @@
+#![allow(clippy::large_const_arrays)]
+
 use fst::Map;
 use std::path::Path;
 use std::{env, fs};

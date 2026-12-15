@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use crate::lookup::{get_icon_for_file, get_icon_for_folder};
 
 use super::dtos::{
-    svg_url, BatchEntry, BatchRequest, BatchResponse, BatchResult, IconKind, IconMatch, IconMeta,
+    BatchEntry, BatchRequest, BatchResponse, BatchResult, IconKind, IconMatch, IconMeta, svg_url,
 };
 use super::error::IconError;
 use super::state::AppState;

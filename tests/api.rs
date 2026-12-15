@@ -1,19 +1,13 @@
-use axum::body::{to_bytes, Body};
+use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
 use iconator::app;
 use iconator::config::Config;
 use insta::assert_json_snapshot;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 async fn call(uri: &str) -> (StatusCode, String, Vec<u8>) {
-    call_request(
-        Request::builder()
-            .uri(uri)
-            .body(Body::empty())
-            .unwrap(),
-    )
-    .await
+    call_request(Request::builder().uri(uri).body(Body::empty()).unwrap()).await
 }
 
 async fn call_request(request: Request<Body>) -> (StatusCode, String, Vec<u8>) {

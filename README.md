@@ -27,6 +27,8 @@ docker compose up --build          # API on :3000
 docker compose --profile e2e run --rm e2e
 ```
 
+GitHub Actions CI on `web-server` runs `fmt`, Clippy, tests, Playwright, and a Docker image smoke test. CD pushes `ghcr.io/electricfoxtechnology/iconator` from `web-server` and `v*` tags.
+
 `GET /v1/icons/file?path=src/main.rs` and `GET /v1/icons/folder?path=src` return a JSON icon id and `svg_url`. `GET /v1/icons/{id}/svg` serves the SVG.
 
 ## Design notes
