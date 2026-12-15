@@ -6,7 +6,18 @@ The original assignment required a web server plus a short design note. This doc
 
 ## Architecture
 
-![Iconator C4 model: context and container view](docs/c4-context-container.png)
+```mermaid
+flowchart LR
+  P["HTTP client"] -->|"GET/POST /v1/icons/..."| S["Iconator web service<br/>Axum + FST"]
+```
+
+```mermaid
+flowchart LR
+  A["Axum HTTP API"] -->|"lookup icon id"| L["FST library"]
+  L -->|"ICONS_DIR/{id}.svg"| D["On-disk SVGs"]
+```
+
+Context is the first diagram (client to process). Container is the second (Axum, lookup maps, SVG files). Production HTTP sibling: Cloudflare Worker (`worker`). Zero-server sibling: WASM (`wasm`).
 
 Single crate with `lib` + `bin`. The pure lookup remains a reusable library; the HTTP layer sits on top of it.
 
