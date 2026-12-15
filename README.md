@@ -269,45 +269,6 @@ cd e2e && npm ci && npx playwright install chromium && npx playwright test
 npx playwright test tests/screenshots.spec.ts
 ```
 
-## Design note summary
-
-Short record of the main decisions. Full reasoning is in the sections above.
-
-### Libraries and frameworks
-
-| Concern | Chosen | Alternatives considered | Why this one |
-|---|---|---|---|
-| Delivery | **wasm-bindgen** + **wasm-pack** `--target web` | Axum HTTP, Cloudflare Worker, raw `cargo build --target wasm32-unknown-unknown` | Direct function calls in the browser; official JS glue; HTTP stays on `web-server` for the assignment and non-browser clients. |
-| Maps | **fst** (existing) | — | Already used by the library; compile-time maps, O(key) lookup, no runtime database. |
-| Bindings | **wasm-bindgen** (optional `wasm` feature) | `wasm-bindgen` always on, separate crates | Native `cargo test` stays an ordinary rlib. |
-| Panic hook | **console_error_panic_hook** | Default panic = silence in the console | Demo and hosts can see a Rust panic. |
-| Allocator | Default | `wee_alloc` | `wee_alloc` is unmaintained. 40 KiB is already small. |
-| Testing (unit) | **rstest** | — | Table-driven lookup and path-shim cases, same crate as `web-server`. |
-| E2E | **Official Node Playwright** (`@playwright/test` 1.66) | playwright-rs, wasm-bindgen-test only | Mature tooling, official browsers, expected by reviewers. Exercises the real demo. |
-| Static server | **Node stdlib** (`e2e/static-server.mjs`) | python http.server, extra npm `serve` | Same-origin WASM + SVG; stack stays Rust + JS. |
-| SVG host (default) | Local `icons/` | Embed in WASM | Demo, e2e, and offline stay zero-cloud. |
-| SVG host (optional) | **R2** public origin via `iconBase` | Worker proxy, Cloudflare Images | Same `iconUrl` contract; custom domain for production cache. |
-
-### Key design decisions
-
-| Decision | Choice | Alternatives considered | Why |
-|---|---|---|---|
-| Persistence | None (pure in-memory FST) | SQLite, sled, Postgres, Redis, IndexedDB | Data is completely static and compile-time. No mutable state or user data. A database adds complexity for zero benefit. |
-| Icon assets | Host-supplied `{id}.svg` URLs | Embed all SVGs in the binary | ~1000 files; embedding bloats a 40 KiB module and forces rebuilds for icon-only changes. |
-| Path safety | Hardened string shim (no unwraps, reject traversal / NUL / over-long) | Leave original Unix `OsStrExt` unwraps | Browser paths are strings. User-supplied paths must not panic or traverse. |
-| Structure | Single crate, thin modules (`maps` / `path` / `lookup` / `wasm`), thin JS wrapper | Monolithic `lib.rs` | Matches `electric-api`, keeps the pure lookup reusable, stays easy to test and extend. |
-| Deployment shape | Browser WASM + static SVGs | Containerised Axum, Cloudflare Worker | Zero infrastructure for a pure lookup. HTTP remains the assignment delivery and the fallback. |
-| Auth / secrets | None | — | Out of scope. No external dependencies or credentials required at runtime. |
-| `std` | Keep `std` | `no_std` | Target already has `std`; `fst` uses `std`. |
-
-### Productionisation baseline
-
-- Release WASM (`opt-level = "z"`, LTO) plus static SVGs; CDN/R2 cache.
-- No process, no Docker on this branch; `init()` is readiness.
-- CI: fmt, clippy, `cargo test`, wasm-pack, Playwright.
-- No secrets.
-- Next steps for a longer-lived library: content-hashed assets, SRI, optional map subsets. HTTP on `web-server` remains the language-agnostic fallback.
-
 ## Assignment context
 
 Original brief (Mainmatter):
