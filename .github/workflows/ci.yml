@@ -76,8 +76,13 @@ jobs:
           cache-dependency-path: e2e/package-lock.json
       - run: npm ci
         working-directory: e2e
-      - run: npx playwright install --with-deps chromium
+      - name: Install Playwright Chromium
         working-directory: e2e
+        run: |
+          # GitHub ubuntu-24.04 runners sometimes 403 packages.microsoft.com
+          # during apt-get update from playwright install --with-deps.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          npx playwright install --with-deps chromium
       - run: npx playwright test
         working-directory: e2e
         env:
@@ -114,8 +119,13 @@ jobs:
           cache-dependency-path: e2e/package-lock.json
       - run: npm ci
         working-directory: e2e
-      - run: npx playwright install --with-deps chromium
+      - name: Install Playwright Chromium
         working-directory: e2e
+        run: |
+          # GitHub ubuntu-24.04 runners sometimes 403 packages.microsoft.com
+          # during apt-get update from playwright install --with-deps.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          npx playwright install --with-deps chromium
       - run: npx playwright test --config playwright.worker.config.ts
         working-directory: e2e
         env:

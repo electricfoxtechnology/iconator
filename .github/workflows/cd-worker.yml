@@ -9,6 +9,12 @@ permissions:
   contents: read
 
 jobs:
+  skip:
+    if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "CLOUDFLARE_API_TOKEN is not set; skipping Worker deploy."
+
   deploy:
     if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     runs-on: ubuntu-24.04
